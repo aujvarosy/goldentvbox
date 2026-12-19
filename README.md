@@ -24,6 +24,12 @@ with Hermes: the requests are signed the way its "generic V2" webhook expects, a
 flow and the "look in my other apps" search have been run end to end against it. Any other
 receiver that accepts the webhooks described below should work, but none has been tried.
 
+| Ask To Watch, first in the dock | Help, in the app grid |
+| --- | --- |
+| ![Home screen with Ask To Watch](docs/0-home-ask-to-watch.png) | ![Home screen with Help](docs/1-home-help.png) |
+
+The home screen is the cleanyourtv launcher with the theme from `theme/`. Pressing Help:
+
 | Pick the app | The bot is looking | Fixed |
 | --- | --- | --- |
 | ![Help picker](docs/2-help-picker.png) | ![Looking](docs/3-looking.png) | ![Good to go](docs/4-good-to-go.png) |

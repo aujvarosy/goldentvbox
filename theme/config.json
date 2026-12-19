@@ -1,0 +1,22 @@
+{
+  "dock_apps": [
+    "app.tvbox.ask",
+    "com.github.damontecres.wholphin",
+    "com.google.android.youtube.tv"
+  ],
+  "background_color": "#090C14",
+  "wallpaper": true,
+  "cinematic_home": true,
+  "dock_glass": true,
+  "icon_only_buttons": true,
+  "app_glow": true,
+  "glow_style": "horizon",
+  "focus_overshoot": false,
+  "advanced_effects": true,
+  "greeting_name": "",
+  "app_keys": [
+    "KEYCODE_BUTTON_4:app.tvbox.ask",
+    "KEYCODE_BUTTON_3:com.google.android.youtube.tv",
+    "KEYCODE_NOTIFICATION:settings"
+  ]
+}

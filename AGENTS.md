@@ -8,6 +8,20 @@ describes what the apps do and the webhook contract a bot must follow.
 - `ask-app/` — **Ask To Watch** (`app.tvbox.ask`): voice search of Jellyfin, with a webhook
   fallback for titles Jellyfin does not have.
 
+## Where this fits
+
+This repository is step two. Step one is [cleanyourtv](https://github.com/Gathin23/cleanyourtv),
+a separate project that removes the stock home screen and installs its own launcher
+(`com.gathin.tvhome`). It is not vendored here and must not be copied in; expect it cloned
+beside this folder. Launcher bugs and features belong there, not here.
+
+`theme/config.json` is the one piece that joins the two: a cleanyourtv theme (its "glass" theme
+with our `dock_apps`, `app_keys` and `greeting_name`) that puts Ask To Watch in the dock and on
+the remote's Netflix button. It is applied with cleanyourtv's `tools/theme.sh`, not by anything
+in this repository. If an app's package name changes, change it there too. Its keys are defined
+by the launcher; do not invent new ones. The wallpaper is cleanyourtv's file and is ignored by
+git here.
+
 ## Secrets
 
 - `*/app/src/main/res/values/config.xml` holds real server addresses, a Jellyfin login and the

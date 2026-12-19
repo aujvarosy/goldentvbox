@@ -19,6 +19,20 @@ that accepts the webhooks below would do.
 | --- | --- | --- |
 | ![Help picker](docs/2-help-picker.png) | ![Looking](docs/3-looking.png) | ![Good to go](docs/4-good-to-go.png) |
 
+## First step: cleanyourtv
+
+These apps are the second half of a setup. Do the first half with
+[cleanyourtv](https://github.com/Gathin23/cleanyourtv) before installing them:
+
+1. **Clean the box.** Follow its README to disable the stock home screen, its ads and the apps
+   nobody uses, and to install its launcher (`com.gathin.tvhome`) as the home screen.
+2. **Install the two apps** from this repository (see "Build and install").
+3. **Apply the theme** in `theme/` (see "Home screen theme"), which puts Ask To Watch in the
+   dock and on a remote button.
+
+Nothing from cleanyourtv is copied here; clone it next to this repository. The apps also run
+under any other launcher, but the theme and the remote button are that launcher's features.
+
 ## Settings
 
 Each app reads its settings from `app/src/main/res/values/config.xml`. That file holds server
@@ -60,6 +74,29 @@ Once after installing, grant what the apps cannot ask for on a TV:
     adb shell pm grant app.tvbox.ask android.permission.RECORD_AUDIO
     adb shell pm grant app.tvbox.support android.permission.WRITE_SECURE_SETTINGS
     adb shell appops set app.tvbox.support SYSTEM_ALERT_WINDOW allow
+
+## Home screen theme
+
+`theme/config.json` is a theme for the cleanyourtv launcher. It is that project's **glass**
+theme (dark navy wallpaper, frosted-glass dock, icon-only Wi-Fi and Settings buttons, a glow in
+the focused app's colour) with three things changed:
+
+- **`dock_apps`**: Ask To Watch is the first tile in the dock, then the Jellyfin player and
+  YouTube. Change the list to the apps the person uses most. Help stays in the grid below.
+- **`app_keys`**: remote buttons that open an app. On the onn remote the Netflix button
+  (`KEYCODE_BUTTON_4`) opens Ask To Watch, and the YouTube and gear buttons, which only the
+  stock home screen answered, work again. Other remotes send other keys.
+- **`greeting_name`**: a name after the greeting ("GOOD EVENING, SAM"). Empty: no name.
+
+Apply it from the cleanyourtv folder, after copying the glass wallpaper beside the config:
+
+    cp themes/glass/wallpaper.jpg ../tvbox-apps/theme/
+    TV_HOST=100.x.y.z:5555 tools/theme.sh ../tvbox-apps/theme     # apply
+    TV_HOST=100.x.y.z:5555 tools/theme.sh --reset                 # back to the plain look
+
+`app_keys` needs the launcher's key helper, which is switched on when the launcher is installed
+with `HOME_KEY_SERVICE=1`; see cleanyourtv's documentation. On a box with 2 GB of memory,
+`advanced_effects` is the first thing to set to `false` if the home screen feels slow.
 
 ## Help
 

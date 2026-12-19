@@ -166,6 +166,10 @@ whose network you control. Leave the permission ungranted and the app changes no
 
 ## Ask To Watch
 
+| Listening | Matches from Jellyfin | Found in another app |
+| --- | --- | --- |
+| ![Listening](docs/5-ask-listening.png) | ![Results](docs/6-ask-results.png) | ![Found it](docs/7-ask-found.png) |
+
 1. It listens as soon as it opens and shows "I heard: …".
 2. It searches Jellyfin and shows the matches as posters. OK on one opens its page in the
    player app.

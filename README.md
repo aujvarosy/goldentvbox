@@ -1,6 +1,6 @@
 # Golden Box TV
 
-A help button and voice search for a relative's streaming box.
+A help button and voice search for your technically challenged friends and family, running on your own infrastructure.
 
 Two small Android TV apps for a streaming box that belongs to someone who is not technical and
 is looked after from far away by someone who is:

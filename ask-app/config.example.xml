@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ask To Watch</string>
+
+    <!-- The Jellyfin server (here reached over Tailscale) and the user whose library is searched.
+         The password ends up inside the APK, so give this user a login of its own. -->
+    <string name="jellyfin_url" translatable="false">http://100.x.y.z:8096</string>
+    <string name="jellyfin_user" translatable="false">your-jellyfin-user</string>
+    <string name="jellyfin_password" translatable="false">your-jellyfin-password</string>
+
+    <!-- The app that shows a Jellyfin title's page: started with "itemId". -->
+    <string name="player_package" translatable="false">com.github.damontecres.wholphin</string>
+    <string name="player_activity" translatable="false">com.github.damontecres.wholphin.MainActivity</string>
+
+    <!-- Where a request goes when Jellyfin has no match, or she chooses "Look in my other apps":
+         the owner's bot (Hermes), which finds the title in her other apps and opens it. Signed
+         like the Help app's requests. Empty URL: the other-apps step is left out. -->
+    <string name="webhook_url_ask" translatable="false">http://100.x.y.z:8644/webhooks/tvbox-ask</string>
+    <string name="webhook_secret" translatable="false"></string>
+    <string name="device_name" translatable="false">Living room TV</string>
+    <string name="contact_name" translatable="false">Sam</string>
+    <!-- Seconds to wait for the bot before saying it could not be found. -->
+    <integer name="other_apps_timeout_seconds">180</integer>
+
+    <!-- Shows she asks for by name that open straight in one app, without searching:
+         "what she says|package|address of the show's page", optionally "|reset". Matched on the whole request, ignoring
+         a leading "the", capitals and punctuation ("the bachelor" is not "bachelor in paradise").
+         The address is the show's page on the service's website; the app opens it as a link. -->
+    <string-array name="shortcuts" translatable="false">
+    </string-array>
+
+    <!-- Most titles shown after one request. -->
+    <integer name="max_results">12</integer>
+</resources>

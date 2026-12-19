@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Help</string>
+
+    <!-- Where the help request is POSTed (JSON). Reached over Tailscale, e.g. http://100.x.y.z:8644/webhooks/tvbox.
+         Empty: nothing is sent and the "call" screen is shown straight away. -->
+    <string name="webhook_url" translatable="false">http://100.x.y.z:8644/webhooks/tvbox-help</string>
+    <!-- Optional second POST, sent only after the first one succeeded: asks Hermes to diagnose the box.
+         Same body and signature. Its result is ignored. -->
+    <string name="webhook_url_diagnose" translatable="false">http://100.x.y.z:8644/webhooks/tvbox-diagnose</string>
+
+    <!-- The Hermes webhook route's secret. Each request is signed with it (X-Webhook-Signature-V2:
+         hex HMAC-SHA256 of "<X-Webhook-Timestamp>.<body>"). Empty: sent unsigned. -->
+    <string name="webhook_secret" translatable="false"></string>
+
+    <!-- Who the screens tell her to call, and the number shown (empty: no number). -->
+    <string name="contact_name" translatable="false">Sam</string>
+    <string name="contact_phone" translatable="false"></string>
+
+    <!-- How this box is named in the message you receive. -->
+    <string name="device_name" translatable="false">Living room TV</string>
+
+    <!-- Seconds to wait for the bot's answer before showing the "Contacting" screen by itself. -->
+    <integer name="look_timeout_seconds">300</integer>
+
+    <!-- Apps shown first in the picker, in this order (match the home screen's dock). -->
+    <string-array name="help_first" translatable="false">
+        <item>com.github.damontecres.wholphin</item>
+        <item>com.google.android.youtube.tv</item>
+        <item>com.hulu.livingroomplus</item>
+        <item>com.apple.atve.androidtv.appletv</item>
+    </string-array>
+
+    <!-- Apps left out of the "What do you need help with?" picker. -->
+    <string-array name="hidden_from_help" translatable="false">
+        <item>com.gathin.tvhome</item>
+        <item>com.gathin.photodream</item>
+        <item>com.tailscale.ipn</item>
+        <item>com.android.vending</item>
+        <item>com.android.tv.settings</item>
+        <item>com.nvidia.geforcenow</item>
+    </string-array>
+
+    <!-- Seconds to wait for Tailscale to come up after asking it to connect. -->
+    <integer name="tailscale_wait_seconds">25</integer>
+</resources>

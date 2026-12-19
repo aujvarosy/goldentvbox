@@ -1,0 +1,13 @@
+# Private settings: server addresses, the Jellyfin login, the webhook secret.
+# Each app's config.example.xml is the shared copy.
+*/app/src/main/res/values/config.xml
+build.local.env
+
+.gradle/
+build/
+local.properties
+*.apk
+*.keystore
+*.jks
+.env
+*.env

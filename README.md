@@ -1,4 +1,6 @@
-# TV box helper apps
+# Golden Box TV
+
+A help button and voice search for a relative's streaming box.
 
 Two small Android TV apps for a streaming box that belongs to someone who is not technical and
 is looked after from far away by someone who is:
@@ -90,8 +92,8 @@ the focused app's colour) with three things changed:
 
 Apply it from the cleanyourtv folder, after copying the glass wallpaper beside the config:
 
-    cp themes/glass/wallpaper.jpg ../tvbox-apps/theme/
-    TV_HOST=100.x.y.z:5555 tools/theme.sh ../tvbox-apps/theme     # apply
+    cp themes/glass/wallpaper.jpg ../golden-box-tv/theme/
+    TV_HOST=100.x.y.z:5555 tools/theme.sh ../golden-box-tv/theme     # apply
     TV_HOST=100.x.y.z:5555 tools/theme.sh --reset                 # back to the plain look
 
 `app_keys` needs the launcher's key helper, which is switched on when the launcher is installed

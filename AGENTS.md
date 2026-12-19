@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-Two independent Android TV apps, each its own Gradle project. Read `README.md` first: it
+**Golden Box TV**: a help button and voice search for a relative's streaming box. Two independent Android TV apps, each its own Gradle project. Read `README.md` first: it
 describes what the apps do and the webhook contract a bot must follow.
 
 - `support-app/` — **Help** (`app.tvbox.support`): sends a help request, shows a "don't touch

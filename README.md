@@ -95,8 +95,8 @@ the focused app's colour) with three things changed:
 
 Apply it from the cleanyourtv folder, after copying the glass wallpaper beside the config:
 
-    cp themes/glass/wallpaper.jpg ../golden-box-tv/theme/
-    TV_HOST=100.x.y.z:5555 tools/theme.sh ../golden-box-tv/theme     # apply
+    cp themes/glass/wallpaper.jpg ../goldentvbox/theme/
+    TV_HOST=100.x.y.z:5555 tools/theme.sh ../goldentvbox/theme     # apply
     TV_HOST=100.x.y.z:5555 tools/theme.sh --reset                 # back to the plain look
 
 `app_keys` needs the launcher's key helper, which is switched on when the launcher is installed

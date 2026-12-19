@@ -54,6 +54,9 @@ already on the box.
 - Network calls block; run them off the main thread, as the existing code does.
 - Log tags: `TvSupport` and `TvAsk`.
 
+The only bot these apps have been tested with is Hermes (its "generic V2" webhook). Do not
+claim another receiver works without trying it.
+
 ## Do not break
 
 - **The webhook contract** (headers, signing, JSON fields) and **the answer intents**

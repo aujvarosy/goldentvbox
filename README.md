@@ -13,9 +13,12 @@ is looked after from far away by someone who is:
   other streaming apps and open it there.
 
 Both are plain Java with no libraries, sideloaded over ADB. They were written for an onn 4K
-Streaming Box (Android 12) that reaches its owner's server over [Tailscale](https://tailscale.com),
-with a [Hermes](https://github.com/NousResearch/hermes-agent) agent as the bot. Any receiver
-that accepts the webhooks below would do.
+Streaming Box (Android 12) that reaches its owner's server over [Tailscale](https://tailscale.com).
+
+**Tested with [Hermes](https://github.com/NousResearch/hermes-agent)** as the bot, and only
+with Hermes: the requests are signed the way its "generic V2" webhook expects, and both the help
+flow and the "look in my other apps" search have been run end to end against it. Any other
+receiver that accepts the webhooks described below should work, but none has been tried.
 
 | Pick the app | The bot is looking | Fixed |
 | --- | --- | --- |

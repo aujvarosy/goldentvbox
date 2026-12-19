@@ -23,6 +23,10 @@ in this repository. If an app's package name changes, change it there too. Its k
 by the launcher; do not invent new ones. The wallpaper is cleanyourtv's file and is ignored by
 git here.
 
+The setup needs ADB debugging left on permanently on the box; it is how the bot gets in. That
+is a deliberate trade-off, stated at the top of `README.md`. Do not "fix" it, and do not
+suggest exposing port 5555 beyond a private network.
+
 ## Secrets
 
 - `*/app/src/main/res/values/config.xml` holds real server addresses, a Jellyfin login and the

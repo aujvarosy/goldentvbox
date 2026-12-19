@@ -24,6 +24,25 @@ receiver that accepts the webhooks described below should work, but none has bee
 | --- | --- | --- |
 | ![Help picker](docs/2-help-picker.png) | ![Looking](docs/3-looking.png) | ![Good to go](docs/4-good-to-go.png) |
 
+## Before you start: ADB stays on
+
+The whole setup depends on **ADB debugging being left switched on, permanently**. The bot has
+no other way in: it reaches the box with `adb connect <box>:5555`, and answers the TV with
+`adb shell am start ...`. The Help app goes further and turns debugging back on if it is ever
+switched off (see "Help").
+
+Anyone who can reach port 5555 on the box and has an approved key controls it completely: they
+can install apps, read the screen and press buttons. So:
+
+- Put the box and the bot's computer on a private network such as Tailscale, and never forward
+  port 5555 from the internet.
+- Approve only the computers that need it (the "Allow USB debugging?" prompt on the TV), and
+  keep the bot's ADB key private.
+- If that is not acceptable for the person whose TV it is, do not install the Help app.
+
+On the onn box, switching on USB debugging in Developer options was enough for ADB over the
+network; other boxes may have a separate network-debugging switch.
+
 ## First step: cleanyourtv
 
 These apps are the second half of a setup. Do the first half with

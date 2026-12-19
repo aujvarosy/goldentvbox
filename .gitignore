@@ -12,3 +12,10 @@ local.properties
 .env
 *.env
 theme/wallpaper.jpg
+
+# The bot's secret files (examples are committed under hermes/).
+webhook-secret
+logins.ini
+jellyfin.env
+adbkey
+adbkey.pub

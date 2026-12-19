@@ -44,6 +44,11 @@ suggest exposing port 5555 beyond a private network.
   local `config.xml`, and in the settings table in `README.md`.
 - Built APKs contain those values. Do not commit or upload them.
 - `build.local.env` is per-computer and ignored. Leave it alone.
+- `hermes/` is the bot side: a skill and scripts, published as a template. Its real secret
+  files (`webhook-secret`, `logins.ini`, `jellyfin.env`) are ignored; only the `.example` files
+  are committed. Scripts there must never print a secret: `OK` or `ERROR` lines only.
+- `docs/SECRETS.md` explains the whole scheme. Keep it true when you change how a secret is
+  stored or used.
 
 ## Build
 

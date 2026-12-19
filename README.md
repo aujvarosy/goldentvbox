@@ -198,6 +198,13 @@ remote. Opening the app is such a press; when that is not enough, the screen ask
 The remote's own microphone button sends no key event and cannot be mapped to the app; map
 another button to it in your launcher instead.
 
+## The bot and the secrets
+
+- [`hermes/`](hermes/README.md): the Hermes skill and the scripts it calls, as a starting
+  point for your own bot, with how to set up the three webhook routes.
+- [`docs/SECRETS.md`](docs/SECRETS.md): where each secret lives, how the bot uses a login
+  without seeing it, what that does not protect against, and what to do if something leaks.
+
 ## Webhook signing
 
 Requests are `POST`, JSON, with:

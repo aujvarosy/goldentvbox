@@ -9,6 +9,14 @@ describes what the apps do and the webhook contract a bot must follow.
 - `ask-app/` — **Ask To Watch** (`app.tvbox.ask`): voice search of Jellyfin, with a webhook
   fallback for titles Jellyfin does not have.
 
+## Helping someone get started
+
+If you were pointed at this repository and asked to set it up, follow `README.md` in order:
+"Before you start: ADB stays on" (make sure the person accepts it), "First step: cleanyourtv",
+"Settings", "Build and install", then "Home screen theme". Ask for the values you cannot know:
+the server's address, the Jellyfin login, the webhook secret, the contact's name. Check each
+step worked before the next, and ask before installing anything on the TV.
+
 ## Where this fits
 
 This repository is step two. Step one is [cleanyourtv](https://github.com/Gathin23/cleanyourtv),

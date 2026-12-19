@@ -2,6 +2,10 @@
 
 A help button and voice search for your technically challenged friends and family, running on your own infrastructure.
 
+> **Setting this up with an AI assistant?** Point your AI or coding agent at this repository
+> and ask it to get you started. [`AGENTS.md`](AGENTS.md) tells it how the project is laid out,
+> how to build it, and what it must not break; this README gives it the steps in order.
+
 Two small Android TV apps for a streaming box that belongs to someone who is not technical and
 is looked after from far away by someone who is:
 

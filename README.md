@@ -175,3 +175,8 @@ Requests are `POST`, JSON, with:
 
 Any 2xx answer counts as accepted. The URLs are plain HTTP on purpose: they are Tailscale
 addresses, and Tailscale encrypts the traffic. Do not point them at a public address.
+
+## Licence
+
+[MIT](LICENSE). The theme in `theme/` is based on the glass theme from
+[cleanyourtv](https://github.com/Gathin23/cleanyourtv), also MIT.

@@ -1,251 +1,204 @@
 # Golden Box TV
 
-A help button and voice search for your technically challenged friends and family, running on your own infrastructure.
+A remote help button and voice search for an Android TV box you manage for someone else, built for [Jellyfin](https://jellyfin.org), [Hermes](https://github.com/NousResearch/hermes-agent), and [Tailscale](https://tailscale.com).
 
-Designed to work with three things you run yourself: [Jellyfin](https://jellyfin.org) for the
-movies and shows, [Hermes](https://github.com/NousResearch/hermes-agent) as the bot that
-answers help requests, and [Tailscale](https://tailscale.com) as the private network between
-the box and your server.
+Two small, dependency-free Java apps sideloaded over ADB (built for an onn 4K box on Android 12):
 
-> **Setting this up with an AI assistant?** Point your AI or coding agent at this repository
-> and ask it to get you started. [`AGENTS.md`](AGENTS.md) tells it how the project is laid out,
-> how to build it, and what it must not break; this README gives it the steps in order.
+- **Help** (`support-app/`) — pick the broken app, ping your bot over a webhook, and let it inspect the box over ADB and reply on screen.
+- **Ask To Watch** (`ask-app/`) — say a title to search Jellyfin as posters. If it isn't there, your bot can look in other streaming apps and open it. Daily shows can jump straight to an episode row with the newest selected.
 
-Two small Android TV apps for a streaming box that belongs to someone who is not technical and
-is looked after from far away by someone who is:
+Only tested end-to-end with Hermes (using its "generic V2" HMAC-signed webhooks). Other receivers that match the contract below should work, but haven't been tried.
 
-- **Help** (`support-app/`): a tile on the home screen. The person at the TV picks the app that
-  is giving trouble; the box tells the owner's bot, which looks at the box over ADB and answers
-  on the TV.
-- **Ask To Watch** (`ask-app/`): voice search. Say a title, get the matching movies and shows
-  from a Jellyfin server as posters. If Jellyfin does not have it, the bot can find it in the
-  other streaming apps and open it there. Shows you flag, such as a daily soap, open on a row
-  of their episodes with the newest selected.
-
-Both are plain Java with no libraries, sideloaded over ADB. They were written for an onn 4K
-Streaming Box (Android 12) that reaches its owner's server over [Tailscale](https://tailscale.com).
-
-**Tested with [Hermes](https://github.com/NousResearch/hermes-agent)** as the bot, and only
-with Hermes: the requests are signed the way its "generic V2" webhook expects, and both the help
-flow and the "look in my other apps" search have been run end to end against it. Any other
-receiver that accepts the webhooks described below should work, but none has been tried.
+If you're setting this up with a coding agent, point it at [`AGENTS.md`](AGENTS.md) and this README.
 
 | Ask To Watch, first in the dock | Help, in the app grid |
 | --- | --- |
 | ![Home screen with Ask To Watch](docs/0-home-ask-to-watch.png) | ![Home screen with Help](docs/1-home-help.png) |
 
-The home screen is the cleanyourtv launcher with the theme from `theme/`. Pressing Help:
-
 | Pick the app | The bot is looking | Fixed |
 | --- | --- | --- |
 | ![Help picker](docs/2-help-picker.png) | ![Looking](docs/3-looking.png) | ![Good to go](docs/4-good-to-go.png) |
 
-## Before you start: ADB stays on
+## ADB stays on
 
-The whole setup depends on **ADB debugging being left switched on, permanently**. The bot has
-no other way in: it reaches the box with `adb connect <box>:5555`, and answers the TV with
-`adb shell am start ...`. The Help app goes further and turns debugging back on if it is ever
-switched off (see "Help").
+This setup relies on ADB debugging staying enabled permanently — the bot connects over port 5555 and replies via `adb shell am start`. With `WRITE_SECURE_SETTINGS` granted, the Help app (`Access.java`) turns Developer options and ADB back on if they're disabled, and stops Android expiring approved keys after 7 days.
 
-Anyone who can reach port 5555 on the box and has an approved key controls it completely: they
-can install apps, read the screen and press buttons. So:
+Anyone who reaches port 5555 with an approved key has full control of the box:
 
-- Put the box and the bot's computer on a private network such as Tailscale, and never forward
-  port 5555 from the internet.
-- Approve only the computers that need it (the "Allow USB debugging?" prompt on the TV), and
-  keep the bot's ADB key private.
-- If that is not acceptable for the person whose TV it is, do not install the Help app.
+- Keep the box and bot on a private network (Tailscale). Never expose port 5555.
+- Only approve machines you trust.
+- If you're not okay with that, don't install the Help app (or skip granting `WRITE_SECURE_SETTINGS`).
 
-On the onn box, switching on USB debugging in Developer options was enough for ADB over the
-network; other boxes may have a separate network-debugging switch.
+On the onn 4K box, USB debugging enables network ADB too. Other boxes may have a separate switch.
 
-## First step: cleanyourtv
+## Setup
 
-These apps are the second half of a setup. Do the first half with
-[cleanyourtv](https://github.com/Gathin23/cleanyourtv) before installing them:
+These apps are meant to sit on top of [cleanyourtv](https://github.com/Gathin23/cleanyourtv) (`com.gathin.tvhome`), though they also work under any other launcher. Clone cleanyourtv next to this repo — nothing from it is vendored here.
 
-1. **Clean the box.** Follow its README to disable the stock home screen, its ads and the apps
-   nobody uses, and to install its launcher (`com.gathin.tvhome`) as the home screen.
-2. **Install the two apps** from this repository (see "Build and install").
-3. **Apply the theme** in `theme/` (see "Home screen theme"), which puts Ask To Watch in the
-   dock and on a remote button.
+1. Follow cleanyourtv's README to strip the stock launcher and install `com.gathin.tvhome`.
+2. Set up the bot side using [`hermes/README.md`](hermes/README.md) so you have a webhook secret and routes ready.
+3. Configure both apps (below), build and install them, and grant the three permissions.
+4. Optionally apply `theme/` via cleanyourtv to put Ask To Watch in the dock and on a remote button.
 
-Nothing from cleanyourtv is copied here; clone it next to this repository. The apps also run
-under any other launcher, but the theme and the remote button are that launcher's features.
+### Configuration
 
-## Settings
+Copy each app's `config.example.xml` to `app/src/main/res/values/config.xml` (git-ignored) and edit it before building. If you skip the copy, the first build creates `config.xml` from the example.
 
-Each app reads its settings from `app/src/main/res/values/config.xml`. That file holds server
-addresses, a login and the webhook secret, so git ignores it. The shared copy is
-`config.example.xml` in each app's folder; the first build copies it into place. Edit the copy,
-then rebuild.
+Values in `config.xml` are compiled into the APK in readable form. Don't share built APKs, and give Ask To Watch its own non-admin Jellyfin account.
 
-| Setting | App | Meaning |
+| Setting | App | What it does |
 | --- | --- | --- |
-| `webhook_url`, `webhook_url_diagnose` | Help | Where a help request is posted. Empty `webhook_url`: nothing is sent and the "please call" screen is shown. |
-| `webhook_url_ask` | Ask | Where a title Jellyfin does not have is posted. Empty: that step is left out. |
-| `webhook_secret` | both | Signs every request (see below). Empty: sent unsigned. |
-| `contact_name`, `contact_phone` | both | Who the screens say has been told, and the number shown when nothing could be sent. |
-| `device_name` | both | How the box is named in the request. |
-| `jellyfin_url`, `jellyfin_user`, `jellyfin_password` | Ask | The Jellyfin server and the user whose library is searched. |
-| `player_package`, `player_activity` | Ask | The app that shows a Jellyfin title's page. Default: [Wholphin](https://github.com/damontecres/Wholphin). |
-| `shortcuts` | Ask | Titles that open straight in one app: `what is said\|package\|address`. |
-| `episode_shows`, `episode_count` | Ask | Shows that open on a row of their episodes, the newest selected, instead of the show's page: the name as Jellyfin has it. OK on an episode plays it. Meant for daily shows. |
-| `player_play_action` | Ask | What tells the player app to play an episode. Empty: its page is opened instead. |
-| `help_first`, `hidden_from_help` | Help | Apps listed first in the picker, and apps left out of it. |
+| `webhook_url`, `webhook_url_diagnose` | Help | Endpoints for help requests. Leave `webhook_url` empty to skip sending and show the "call" screen. |
+| `webhook_url_ask` | Ask | Fallback webhook for titles missing from Jellyfin. Leave empty to disable. |
+| `webhook_secret` | both | HMAC signing secret (leave empty to send unsigned). |
+| `contact_name`, `contact_phone` | both | Name shown on status screens, and phone number shown when sending fails. |
+| `device_name` | both | Box name sent in webhook payloads. |
+| `look_timeout_seconds` | Help | How long to wait for the bot before switching to "Contacting…" (default `300`). |
+| `tailscale_wait_seconds` | Help | How long to wait after asking Tailscale to connect (default `25`). |
+| `help_first`, `hidden_from_help` | Help | Apps pinned to the top of the Help picker, and apps excluded from it. |
+| `jellyfin_url`, `jellyfin_user`, `jellyfin_password` | Ask | Jellyfin server and search account. |
+| `player_package`, `player_activity` | Ask | App launched for a Jellyfin item (default: [Wholphin](https://github.com/damontecres/Wholphin)). |
+| `player_play_action` | Ask | Playback intent action for episodes. Leave empty to open the item page instead. |
+| `shortcuts` | Ask | Phrases that jump straight to a URL in one app: `phrase\|package\|url` (optional `\|reset`). |
+| `max_results` | Ask | Max posters returned per search (default `12`). |
+| `episode_shows`, `episode_count` | Ask | Exact Jellyfin show names that open an episode row instead of the show page, and how many episodes to fetch. |
+| `other_apps_timeout_seconds` | Ask | How long to wait for the bot's fallback search (default `180`). |
 
-Everything in `config.xml` ends up readable inside the APK. Do not share a built APK, and give
-the Jellyfin user a login of its own.
+### Build and install
 
-## Build and install
+With Docker and `adb` connected:
 
-With Docker, and `adb` connected to the box:
+```sh
+./build-and-install.sh support-app                # USB
+./build-and-install.sh ask-app 100.x.y.z:5555     # Tailscale, after `adb connect`
+SKIP_INSTALL=1 ./build-and-install.sh ask-app     # build only
+```
 
-    ./build-and-install.sh support-app                      # over USB
-    ./build-and-install.sh ask-app 100.x.y.z:5555           # over Tailscale, after `adb connect`
-    SKIP_INSTALL=1 ./build-and-install.sh ask-app           # build only
+The first run builds the image in `docker/` (JDK 17, Android SDK 34). The debug signing key lives in the `tvbox-gradle` Docker volume — don't delete it, or updates won't install over the existing app.
 
-The first run builds the image in `docker/` (JDK 17, Android SDK 34). The debug signing key is
-kept in the `tvbox-gradle` Docker volume; a build signed with a different key cannot be
-installed over the app already on the box.
+Without Docker (JDK 17 + Android SDK installed): `cd ask-app && ./gradlew assembleRelease`.
 
-Without Docker, with JDK 17 and the Android SDK installed: `cd ask-app && ./gradlew assembleRelease`.
+Once after installing, grant the permissions a TV can't prompt for:
 
-Once after installing, grant what the apps cannot ask for on a TV:
+```sh
+adb shell pm grant app.tvbox.ask android.permission.RECORD_AUDIO
+adb shell pm grant app.tvbox.support android.permission.WRITE_SECURE_SETTINGS
+adb shell appops set app.tvbox.support SYSTEM_ALERT_WINDOW allow
+```
 
-    adb shell pm grant app.tvbox.ask android.permission.RECORD_AUDIO
-    adb shell pm grant app.tvbox.support android.permission.WRITE_SECURE_SETTINGS
-    adb shell appops set app.tvbox.support SYSTEM_ALERT_WINDOW allow
+### Home screen theme
 
-## Home screen theme
+`theme/config.json` adapts cleanyourtv's **glass** theme with three changes:
 
-`theme/config.json` is a theme for the cleanyourtv launcher. It is that project's **glass**
-theme (dark navy wallpaper, frosted-glass dock, icon-only Wi-Fi and Settings buttons, a glow in
-the focused app's colour) with three things changed:
+- `dock_apps` — puts Ask To Watch first, followed by the Jellyfin player and YouTube (Help stays in the app grid).
+- `app_keys` — maps onn remote buttons (`KEYCODE_BUTTON_4` / Netflix → Ask To Watch, plus YouTube and Settings). Requires cleanyourtv's key helper (`HOME_KEY_SERVICE=1`).
+- `greeting_name` — optional name after the greeting (`GOOD EVENING, SAM`).
 
-- **`dock_apps`**: Ask To Watch is the first tile in the dock, then the Jellyfin player and
-  YouTube. Change the list to the apps the person uses most. Help stays in the grid below.
-- **`app_keys`**: remote buttons that open an app. On the onn remote the Netflix button
-  (`KEYCODE_BUTTON_4`) opens Ask To Watch, and the YouTube and gear buttons, which only the
-  stock home screen answered, work again. Other remotes send other keys.
-- **`greeting_name`**: a name after the greeting ("GOOD EVENING, SAM"). Empty: no name.
+If a 2 GB box feels sluggish, set `advanced_effects` to `false`.
 
-Apply it from the cleanyourtv folder, after copying the glass wallpaper beside the config:
+From the cleanyourtv directory:
 
-    cp themes/glass/wallpaper.jpg ../goldentvbox/theme/
-    TV_HOST=100.x.y.z:5555 tools/theme.sh ../goldentvbox/theme     # apply
-    TV_HOST=100.x.y.z:5555 tools/theme.sh --reset                 # back to the plain look
+```sh
+cp themes/glass/wallpaper.jpg ../goldentvbox/theme/
+TV_HOST=100.x.y.z:5555 tools/theme.sh ../goldentvbox/theme
+TV_HOST=100.x.y.z:5555 tools/theme.sh --reset
+```
 
-`app_keys` needs the launcher's key helper, which is switched on when the launcher is installed
-with `HOME_KEY_SERVICE=1`; see cleanyourtv's documentation. On a box with 2 GB of memory,
-`advanced_effects` is the first thing to set to `false` if the home screen feels slow.
+## Help (`app.tvbox.support`)
 
-## Help
+1. Shows an app picker plus "Something else".
+2. Checks Tailscale (broadcasts a connect intent if it's down), then POSTs to `webhook_url`. If that succeeds, it POSTs the same body to `webhook_url_diagnose`.
+3. Once `webhook_url_diagnose` accepts, it shows *"Please don't touch the remote while I look"* and keeps a matching overlay banner on top of whatever app the bot opens.
+4. Reply by restarting the activity:
 
-1. **"What do you need help with?"** The person picks an app, or "Something else".
-2. The box checks that Tailscale is up (and asks it to connect if not), then posts the request
-   to `webhook_url`. When that succeeds it posts the same body to `webhook_url_diagnose`.
-3. If the second post is accepted, the screen says **"Please don't touch the remote while I
-   look."** A banner with the same message stays on top of whatever app the bot opens.
-4. The bot answers by starting the app again:
+```sh
+adb shell am start -n app.tvbox.support/.MainActivity --es result ok --es code 1234
+adb shell am start -n app.tvbox.support/.MainActivity --es result contact --es code 1234
+```
 
-       adb shell am start -n app.tvbox.support/.MainActivity --es result ok      --es code 1234
-       adb shell am start -n app.tvbox.support/.MainActivity --es result contact --es code 1234
+`ok` shows "You are good to go!"; anything else shows "Contacting `<contact_name>`". `--es note "..."` replaces the second line. Answers with a stale `code` are ignored.
 
-   `ok` shows "You are good to go!"; anything else shows "Contacting <contact_name>".
-   `--es note "..."` replaces the second line. `code` is the request's `request_code`; an answer
-   with another code is ignored.
-5. No answer within `look_timeout_seconds`: the "Contacting" screen is shown. If the first post
-   fails three times, the screen says to phone instead.
+If no reply arrives within `look_timeout_seconds`, it falls back to "Contacting". If `webhook_url` fails three times, it tells the viewer to phone instead.
 
-The request body:
+Payload:
 
-    {"event_type": "help_requested", "device": "...", "app_label": "...", "app_package": "...",
-     "request_code": "1234", "message": "...", "time": "...", "model": "...", "android": "...",
-     "tailscale_ip": "...", "lan_ip": "...", "tailscale_was_up": true, "tailscale_up_now": true,
-     "tailscale_connect_sent": false, "adb_enabled": true, "adb_guard": true,
-     "uptime_minutes": 0, "free_storage_mb": 0}
+```json
+{
+  "event_type": "help_requested",
+  "device": "...", "app_label": "...", "app_package": "...",
+  "request_code": "1234", "message": "...", "time": "...",
+  "model": "...", "android": "...",
+  "tailscale_ip": "...", "lan_ip": "...",
+  "tailscale_was_up": true, "tailscale_up_now": true, "tailscale_connect_sent": false,
+  "adb_enabled": true, "adb_guard": true,
+  "uptime_minutes": 0, "free_storage_mb": 0
+}
+```
 
-**The app keeps ADB switched on.** With `WRITE_SECURE_SETTINGS` granted, `Access.java` turns
-Developer options and debugging back on if they are switched off, and stops Android forgetting
-approved computers after a week. It checks at start-up and every six hours. That is the point
-of the app (nobody can help remotely once debugging is off), and it is only reasonable on a box
-whose network you control. Leave the permission ungranted and the app changes nothing.
-
-## Ask To Watch
+## Ask To Watch (`app.tvbox.ask`)
 
 | Listening | Matches from Jellyfin | Found in another app |
 | --- | --- | --- |
 | ![Listening](docs/5-ask-listening.png) | ![Results](docs/6-ask-results.png) | ![Found it](docs/7-ask-found.png) |
 
-1. It listens as soon as it opens and shows "I heard: …".
-2. It searches Jellyfin and shows the matches as posters. OK on one opens its page in the
-   player app. A show listed in `episode_shows` opens on its episodes instead, the newest
-   at the right end and already selected: OK plays it, and left goes back to earlier ones.
-3. No match, or the person picks "look in my other apps": it posts the request to
-   `webhook_url_ask` and waits up to `other_apps_timeout_seconds`. The bot opens the title in
-   whichever app has it, and may say so first:
+Opens straight into listening and shows *"I heard: …"*, then displays Jellyfin matches as posters. OK opens the title in your player app.
 
-       adb shell am start -n app.tvbox.ask/.AskActivity --es result opening --es note "Found it on ..." --es code 1234
-       adb shell am start -n app.tvbox.ask/.AskActivity --es result none --es code 1234
+If there's no match (or the viewer chooses "look in my other apps"), it POSTs to `webhook_url_ask` and waits `other_apps_timeout_seconds`. The bot can update the screen before launching the app:
 
-The request body:
+```sh
+adb shell am start -n app.tvbox.ask/.AskActivity --es result opening --es note "Found it on ..." --es code 1234
+adb shell am start -n app.tvbox.ask/.AskActivity --es result none --es code 1234
+```
 
-    {"event_type": "ask_other_apps", "device": "...", "query": "...", "heard": "...",
-     "request_code": "1234", "time": "...", "model": "..."}
+Payload:
 
-The current request's code is also written to
-`/sdcard/Android/data/app.tvbox.ask/files/request_code`, and emptied when the person asks for
-something else or stops the search, so the bot can check it before opening anything.
+```json
+{
+  "event_type": "ask_other_apps",
+  "device": "...", "query": "...", "heard": "...",
+  "request_code": "1234", "time": "...", "model": "..."
+}
+```
 
-### Choosing an episode
+The active `request_code` is also written to `/sdcard/Android/data/app.tvbox.ask/files/request_code` and cleared if the search is cancelled or replaced, so the bot can double-check before opening anything.
 
-A daily show is awkward on a show's page: the person wants today's episode, or one they
-missed, not a season list. Name such a show in `episode_shows` (in `config.xml`, the name as
-Jellyfin has it) and asking for it opens on a row of its episodes instead.
+### Episode chooser (`episode_shows`)
 
-| The newest is already selected | Left goes back to earlier ones |
+For daily shows, listing exact Jellyfin names in `episode_shows` skips the show page and opens a horizontal row of up to `episode_count` episodes sorted by air date, oldest to newest, with the newest pre-selected.
+
+| Newest selected | Earlier episode |
 | --- | --- |
 | ![Episodes, newest selected](docs/8-ask-episodes.png) | ![Episodes, an earlier one selected](docs/9-ask-episodes-earlier.png) |
 
-- The row runs oldest to newest, with the newest at the right end, selected and marked
-  "Newest". OK plays it; an episode that was started carries on where it stopped.
-- Only whole episodes are in view, and the row moves one episode at a time. Up to
-  `episode_count` episodes are listed.
-- The big line is the episode's name from Jellyfin, and the order is its air date there. When
-  the name is not already the date, the air date is shown under it, with "Watched" or "Started".
-- Playing uses `player_play_action` (Wholphin's playback intent by default). If the episodes
-  cannot be fetched, the show's page opens as for any other show.
-- Shows not in the list are unchanged. Adding one means a rebuild and install.
+OK plays via `player_play_action` (resuming if partially watched). If fetching episodes fails, it falls back to opening the show's page.
 
-Test without speaking: `adb shell am start -n app.tvbox.ask/.AskActivity --es say "a title"`.
-Log tag: `TvAsk` (Help: `TvSupport`).
+### Testing and mic quirks
 
-**The microphone** is the remote's, through the box's standard speech recognizer. Google's
-remote service switches it on only when listening starts straight after a key press on the
-remote. Opening the app is such a press; when that is not enough, the screen asks for OK first.
-The remote's own microphone button sends no key event and cannot be mapped to the app; map
-another button to it in your launcher instead.
+Skip the microphone when testing over ADB:
 
-## The bot and the secrets
+```sh
+adb shell am start -n app.tvbox.ask/.AskActivity --es say "a title"
+```
 
-- [`hermes/`](hermes/README.md): the Hermes skill and the scripts it calls, as a starting
-  point for your own bot, with how to set up the three webhook routes.
-- [`docs/SECRETS.md`](docs/SECRETS.md): where each secret lives, how the bot uses a login
-  without seeing it, what that does not protect against, and what to do if something leaks.
+Log tags: `TvAsk` and `TvSupport`.
+
+Google's remote service only enables the remote's mic right after a key press. Launching the app counts; if it doesn't, the screen prompts for OK first. The remote's built-in mic button doesn't emit a remappable key event, so map another button (like Netflix) in your launcher instead.
 
 ## Webhook signing
 
-Requests are `POST`, JSON, with:
+Requests are HTTP `POST` with JSON bodies and these headers:
 
-- `X-Webhook-Timestamp`: Unix seconds
-- `X-Webhook-Signature-V2`: hex HMAC-SHA256 of `<timestamp>.<body>`, keyed with `webhook_secret`
-- `X-Request-ID`: the same on every retry of one request, so the receiver can drop duplicates
+- `X-Webhook-Timestamp` — Unix seconds
+- `X-Webhook-Signature-V2` — hex HMAC-SHA256 of `<timestamp>.<body>`, keyed with `webhook_secret`
+- `X-Request-ID` — unchanged across retries of one request for deduplication
 
-Any 2xx answer counts as accepted. The URLs are plain HTTP on purpose: they are Tailscale
-addresses, and Tailscale encrypts the traffic. Do not point them at a public address.
+Any 2xx counts as accepted. URLs use plain HTTP because traffic is expected to stay inside Tailscale — don't point them at a public address.
 
-## Licence
+## Bot & secrets
 
-[MIT](LICENSE). The theme in `theme/` is based on the glass theme from
-[cleanyourtv](https://github.com/Gathin23/cleanyourtv), also MIT.
+- [`hermes/README.md`](hermes/README.md) — Hermes skill, helper scripts, and the three webhook routes.
+- [`docs/SECRETS.md`](docs/SECRETS.md) — secret layout, keeping logins out of the bot's context, limitations, and rotation steps.
+
+## License
+
+[MIT](LICENSE). `theme/` is adapted from [cleanyourtv](https://github.com/Gathin23/cleanyourtv)'s glass theme (MIT).

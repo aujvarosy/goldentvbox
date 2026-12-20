@@ -34,7 +34,7 @@
 
     <!-- Shows that open on a row of their episodes, the newest chosen, instead of the show's page:
          the show's name as Jellyfin has it, one per line. OK on an episode plays it. Good for a
-         daily show, where she wants today's episode or one she missed. -->
+         daily show, where the person wants today's episode or one they missed. -->
     <string-array name="episode_shows" translatable="false">
     </string-array>
     <!-- Most episodes listed for such a show. -->

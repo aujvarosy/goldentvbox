@@ -195,16 +195,16 @@ something else or stops the search, so the bot can check it before opening anyth
 
 ### Choosing an episode
 
-A daily show is awkward on a show's page: she wants today's episode, or one she missed, not a
-season list. Name such a show in `episode_shows` (in `config.xml`, the name as Jellyfin has it)
-and asking for it opens on a row of its episodes instead.
+A daily show is awkward on a show's page: the person wants today's episode, or one they
+missed, not a season list. Name such a show in `episode_shows` (in `config.xml`, the name as
+Jellyfin has it) and asking for it opens on a row of its episodes instead.
 
 | The newest is already selected | Left goes back to earlier ones |
 | --- | --- |
 | ![Episodes, newest selected](docs/8-ask-episodes.png) | ![Episodes, an earlier one selected](docs/9-ask-episodes-earlier.png) |
 
 - The row runs oldest to newest, with the newest at the right end, selected and marked
-  "Newest". OK plays it; an episode she had started carries on where she stopped.
+  "Newest". OK plays it; an episode that was started carries on where it stopped.
 - Only whole episodes are in view, and the row moves one episode at a time. Up to
   `episode_count` episodes are listed.
 - The big line is the episode's name from Jellyfin, and the order is its air date there. When

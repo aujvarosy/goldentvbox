@@ -2,6 +2,11 @@
 
 A help button and voice search for your technically challenged friends and family, running on your own infrastructure.
 
+Designed to work with three things you run yourself: [Jellyfin](https://jellyfin.org) for the
+movies and shows, [Hermes](https://github.com/NousResearch/hermes-agent) as the bot that
+answers help requests, and [Tailscale](https://tailscale.com) as the private network between
+the box and your server.
+
 > **Setting this up with an AI assistant?** Point your AI or coding agent at this repository
 > and ask it to get you started. [`AGENTS.md`](AGENTS.md) tells it how the project is laid out,
 > how to build it, and what it must not break; this README gives it the steps in order.

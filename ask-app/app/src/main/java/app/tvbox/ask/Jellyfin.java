@@ -52,6 +52,17 @@ final class Jellyfin {
         }
     }
 
+    /** One episode of a show, for the episode chooser. */
+    static final class Episode {
+        String id;
+        String name;
+        /** The day it was shown or its number, and whether she has seen it. May be empty. */
+        String caption;
+        boolean hasImage;
+        /** Where she stopped watching, to carry on from there. 0: from the start. */
+        long positionMs;
+    }
+
     private final Context context;
     private final String base;
     private final SharedPreferences prefs;
@@ -147,7 +158,7 @@ final class Jellyfin {
         return enough ? 30 + 30 * hit / counted : 0;
     }
 
-    private static String letters(String s) {
+    static String letters(String s) {
         return s.toLowerCase(Locale.US).replaceAll("[^a-z0-9]", "");
     }
 
@@ -160,13 +171,67 @@ final class Jellyfin {
         return items == null ? new JSONArray() : items;
     }
 
+    /** A show's episodes that can be played, newest first. */
+    List<Episode> episodes(String seriesId, int limit) throws Exception {
+        String path = "/Items?userId=" + Uri.encode(userId()) + "&ParentId=" + Uri.encode(seriesId)
+                + "&Recursive=true&IncludeItemTypes=Episode&IsMissing=false&ExcludeLocationTypes=Virtual"
+                + "&SortBy=PremiereDate,ParentIndexNumber,IndexNumber&SortOrder=Descending"
+                + "&Limit=" + limit + "&EnableTotalRecordCount=false";
+        JSONObject r = new JSONObject(new String(get(path), StandardCharsets.UTF_8));
+        JSONArray items = r.optJSONArray("Items");
+        List<Episode> out = new ArrayList<>();
+        for (int i = 0; items != null && i < items.length(); i++) {
+            JSONObject o = items.getJSONObject(i);
+            Episode e = new Episode();
+            e.id = o.getString("Id");
+            e.name = o.optString("Name", "");
+            JSONObject tags = o.optJSONObject("ImageTags");
+            e.hasImage = tags != null && tags.has("Primary");
+            JSONObject user = o.optJSONObject("UserData");
+            boolean played = user != null && user.optBoolean("Played", false);
+            e.positionMs = user == null ? 0 : user.optLong("PlaybackPositionTicks", 0) / 10000;
+            String when = when(o.optString("PremiereDate", ""), e.name,
+                    o.optInt("ParentIndexNumber", 0), o.optInt("IndexNumber", 0));
+            String seen = played ? "Watched" : e.positionMs > 0 ? "Started" : "";
+            e.caption = when.isEmpty() || seen.isEmpty() ? when + seen : when + " · " + seen;
+            out.add(e);
+        }
+        return out;
+    }
+
+    /**
+     * "Friday, December 18" from Jellyfin's "2026-12-18T00:00:00.0000000Z"; without a date,
+     * the episode's number. Empty when the name already says the day, as a daily show's does.
+     */
+    static String when(String premiere, String name, int season, int episode) {
+        if (premiere.length() >= 10) {
+            try {
+                // The day as written, not moved into the box's time zone.
+                java.util.Date day = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(premiere.substring(0, 10));
+                String month = new java.text.SimpleDateFormat("MMMM", Locale.US).format(day);
+                if (name.toLowerCase(Locale.US).contains(month.toLowerCase(Locale.US))) return "";
+                return new java.text.SimpleDateFormat("EEEE, MMMM d", Locale.US).format(day);
+            } catch (java.text.ParseException ignored) {
+            }
+        }
+        if (episode <= 0) return "";
+        return season > 0 ? "Season " + season + ", Episode " + episode : "Episode " + episode;
+    }
+
     Bitmap poster(Item item, int height) {
-        if (!item.hasPoster) return null;
+        return item.hasPoster ? image(item.id, item.name, height) : null;
+    }
+
+    Bitmap picture(Episode episode, int height) {
+        return episode.hasImage ? image(episode.id, episode.name, height) : null;
+    }
+
+    private Bitmap image(String id, String name, int height) {
         try {
-            byte[] bytes = get("/Items/" + item.id + "/Images/Primary?maxHeight=" + height + "&quality=85");
+            byte[] bytes = get("/Items/" + id + "/Images/Primary?maxHeight=" + height + "&quality=85");
             return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
         } catch (Exception e) {
-            Log.w(TAG, "no poster for " + item.name + ": " + e);
+            Log.w(TAG, "no picture for " + name + ": " + e);
             return null;
         }
     }

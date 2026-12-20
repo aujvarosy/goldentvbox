@@ -36,7 +36,8 @@ import java.util.concurrent.Executors;
 /**
  * "What would you like to watch?" She opens Ask (its tile, or the remote button mapped to it),
  * says a title, and gets the matching movies and shows from Jellyfin as posters. OK on one
- * opens its page in the player app, where she presses Play.
+ * opens its page in the player app, where she presses Play. A show named in config.xml
+ * "episode_shows" shows its episodes instead, the newest chosen, and OK plays one.
  *
  * The microphone is the remote's. Google's remote service switches it on by itself when the
  * box's standard speech recognizer starts listening, but only straight after a key press on the
@@ -50,6 +51,8 @@ public class AskActivity extends Activity implements RecognitionListener {
     private static final String TAG = "TvAsk";
     private static final int BG = 0xFF10203A;
     private static final long LISTEN_TIMEOUT_MS = 9000;
+    /** Width of an episode's picture, in dp. */
+    private static final int EPISODE_WIDTH = 240;
     private static final String PREFS = "ask";
     private static final String PREF_CODE = "request_code";
     private static final String PREF_QUERY = "query";
@@ -337,12 +340,26 @@ public class AskActivity extends Activity implements RecognitionListener {
             button("Close", v -> finish());
             return;
         }
+        // A show with an episode chooser, and clearly the one she asked for: straight to its episodes.
+        for (Jellyfin.Item item : items) {
+            if (episodeShow(item) && (items.size() == 1 || item.score == 100)) {
+                showEpisodes(text, item, items);
+                return;
+            }
+        }
+        showTitles(text, items);
+    }
+
+    private void showTitles(String text, List<Jellyfin.Item> items) {
+        clear();
         show("I heard: “" + text + "”",
                 items.size() == 1 ? "Press OK to open it." : "Choose one, then press OK.");
         View first = null;
         final int mine = generation;
         for (Jellyfin.Item item : items) {
-            View tile = tile(item, mine);
+            View tile = tile(item, mine, v -> {
+                if (episodeShow(item)) showEpisodes(text, item, items); else open(item);
+            });
             if (first == null) first = tile;
         }
         scroll.setVisibility(View.VISIBLE);
@@ -351,6 +368,110 @@ public class AskActivity extends Activity implements RecognitionListener {
         button("Try again", v -> { firstTry = false; listen(); });
         button("Close", v -> finish());
         if (first != null) first.requestFocus();
+    }
+
+    // ---- a show's episodes ---------------------------------------------------------------
+
+    /** One of the shows in config.xml "episode_shows": she chooses an episode here. */
+    private boolean episodeShow(Jellyfin.Item item) {
+        if (!"Series".equals(item.type)) return false;
+        String name = showKey(item.name);
+        for (String entry : getResources().getStringArray(R.array.episode_shows)) {
+            if (!name.isEmpty() && showKey(entry).equals(name)) return true;
+        }
+        return false;
+    }
+
+    /** Letters and digits only, without a leading "the". */
+    private static String showKey(String s) {
+        String k = s.trim().toLowerCase(java.util.Locale.US);
+        if (k.startsWith("the ")) k = k.substring(4);
+        return Jellyfin.letters(k);
+    }
+
+    /** The show's episodes, oldest to newest with the newest chosen; left goes back to earlier ones. */
+    private void showEpisodes(String text, Jellyfin.Item show, List<Jellyfin.Item> titles) {
+        final int mine = ++generation;
+        clear();
+        show(show.name, "Finding the newest episodes…");
+        work.execute(() -> {
+            List<Jellyfin.Episode> found = null;
+            try {
+                found = jellyfin.episodes(show.id, getResources().getInteger(R.integer.episode_count));
+            } catch (Exception e) {
+                Log.w(TAG, "episodes failed: " + e);
+            }
+            final List<Jellyfin.Episode> episodes = found;
+            ui.post(() -> {
+                if (mine != generation || isFinishing() || isDestroyed()) return;
+                Log.i(TAG, show.name + " -> " + (episodes == null ? "no answer" : episodes.size() + " episode(s)"));
+                if (episodes == null || episodes.isEmpty()) {
+                    // Nothing to choose from here: the show's own page, as for any other show.
+                    open(show);
+                    return;
+                }
+                clear();
+                show(show.name, episodes.size() == 1 ? "Press OK to play it."
+                        : "The newest one is chosen. Press OK to play it,\nor go left for earlier ones.");
+                // Oldest on the left, newest at the right end, like a calendar.
+                View newest = null;
+                for (int i = episodes.size() - 1; i >= 0; i--) {
+                    Jellyfin.Episode episode = episodes.get(i);
+                    String caption = i > 0 ? episode.caption
+                            : episode.caption.isEmpty() ? "Newest" : "Newest · " + episode.caption;
+                    newest = episodeTile(episode, caption, mine);
+                }
+                // Only whole episodes in view, never a sliver of the next one at the edge.
+                int each = dp(EPISODE_WIDTH) + 2 * dp(8) + 2 * dp(10);
+                int room = root.getWidth() - root.getPaddingLeft() - root.getPaddingRight()
+                        - scroll.getPaddingLeft() - scroll.getPaddingRight();
+                int inView = Math.max(1, Math.min(episodes.size(), room / each));
+                scroll.getLayoutParams().width = inView * each + scroll.getPaddingLeft() + scroll.getPaddingRight();
+                // The row moves one whole episode at a time, for the same reason.
+                // The scroll view also moves by itself on a key press, so this goes after it.
+                final int[] leftmost = {episodes.size() - inView};
+                for (int i = 0; i < row.getChildCount(); i++) {
+                    final int index = i;
+                    final View tile = row.getChildAt(i);
+                    final View.OnFocusChangeListener ring = tile.getOnFocusChangeListener();
+                    tile.setOnFocusChangeListener((v, focused) -> {
+                        ring.onFocusChange(v, focused);
+                        if (!focused) return;
+                        leftmost[0] = Math.max(index - inView + 1, Math.min(index, leftmost[0]));
+                        scroll.post(() -> {
+                            if (mine == generation) scroll.smoothScrollTo(leftmost[0] * each, 0);
+                        });
+                    });
+                }
+                scroll.setVisibility(View.VISIBLE);
+                // Once the row has its width: show its right end.
+                scroll.post(() -> {
+                    if (mine == generation) scroll.scrollTo(row.getWidth(), 0);
+                });
+                if (titles.size() > 1) button("Something else", v -> { ++generation; showTitles(text, titles); });
+                button("Try again", v -> { firstTry = false; listen(); });
+                button("Close", v -> finish());
+                newest.requestFocus();
+            });
+        });
+    }
+
+    /** Plays the episode, from where she stopped if she had started it. */
+    private void play(Jellyfin.Episode episode) {
+        Log.i(TAG, "playing episode " + episode.name + " (" + episode.id + ")");
+        String action = getString(R.string.player_play_action).trim();
+        Intent i = new Intent(action.isEmpty() ? Intent.ACTION_VIEW : action)
+                .setComponent(new ComponentName(getString(R.string.player_package), getString(R.string.player_activity)))
+                .putExtra("itemId", episode.id)
+                .putExtra("position", episode.positionMs)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(i);
+            finish();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "could not open the player: " + e);
+            body.setText("I couldn't play that one.");
+        }
     }
 
     private void showProblem(String text, String err) {
@@ -473,13 +594,36 @@ public class AskActivity extends Activity implements RecognitionListener {
 
     // ---- views --------------------------------------------------------------------------
 
-    private View tile(Jellyfin.Item item, int mine) {
+    private View tile(Jellyfin.Item item, int mine, View.OnClickListener onClick) {
+        ImageView poster = card(item.name, item.caption(), dp(132), dp(198), onClick);
+        work.execute(() -> {
+            Bitmap bmp = jellyfin.poster(item, dp(198));
+            if (bmp != null) ui.post(() -> {
+                if (mine == generation) poster.setImageBitmap(bmp);
+            });
+        });
+        return (View) poster.getParent();
+    }
+
+    private View episodeTile(Jellyfin.Episode episode, String caption, int mine) {
+        ImageView picture = card(episode.name, caption, dp(EPISODE_WIDTH), dp(135), v -> play(episode));
+        work.execute(() -> {
+            Bitmap bmp = jellyfin.picture(episode, dp(135));
+            if (bmp != null) ui.post(() -> {
+                if (mine == generation) picture.setImageBitmap(bmp);
+            });
+        });
+        return (View) picture.getParent();
+    }
+
+    /** Adds a card to the row: a picture with a name and a caption under it. Returns the picture. */
+    private ImageView card(String title, String caption, int width, int height, View.OnClickListener onClick) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setFocusable(true);
         card.setFocusableInTouchMode(true);
-        card.setContentDescription(item.name);
+        card.setContentDescription(title);
         int pad = dp(8);
         card.setPadding(pad, pad, pad, pad);
 
@@ -490,28 +634,28 @@ public class AskActivity extends Activity implements RecognitionListener {
         blank.setColor(0xFF24344F);
         poster.setBackground(blank);
         poster.setClipToOutline(true);
-        card.addView(poster, new LinearLayout.LayoutParams(dp(132), dp(198)));
+        card.addView(poster, new LinearLayout.LayoutParams(width, height));
 
         TextView name = new TextView(this);
-        name.setText(item.name);
+        name.setText(title);
         name.setTextColor(Color.WHITE);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setGravity(Gravity.CENTER);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(dp(132), LinearLayout.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT);
         nl.topMargin = dp(8);
         card.addView(name, nl);
 
         TextView kind = new TextView(this);
-        kind.setText(item.caption());
+        kind.setText(caption);
         kind.setTextColor(0xFFB8C4D8);
         kind.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         kind.setGravity(Gravity.CENTER);
-        card.addView(kind, new LinearLayout.LayoutParams(dp(132), LinearLayout.LayoutParams.WRAP_CONTENT));
+        card.addView(kind, new LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        card.setOnClickListener(v -> open(item));
+        card.setOnClickListener(onClick);
         card.setOnFocusChangeListener((v, focused) -> {
             GradientDrawable ring = new GradientDrawable();
             ring.setCornerRadius(dp(14));
@@ -525,14 +669,7 @@ public class AskActivity extends Activity implements RecognitionListener {
         cl.leftMargin = dp(10);
         cl.rightMargin = dp(10);
         row.addView(card, cl);
-
-        work.execute(() -> {
-            Bitmap bmp = jellyfin.poster(item, dp(198));
-            if (bmp != null) ui.post(() -> {
-                if (mine == generation) poster.setImageBitmap(bmp);
-            });
-        });
-        return card;
+        return poster;
     }
 
     private Button button(String label, View.OnClickListener onClick) {
@@ -579,6 +716,7 @@ public class AskActivity extends Activity implements RecognitionListener {
     private void clear() {
         row.removeAllViews();
         buttons.removeAllViews();
+        scroll.getLayoutParams().width = LinearLayout.LayoutParams.WRAP_CONTENT;
         scroll.setVisibility(View.GONE);
     }
 

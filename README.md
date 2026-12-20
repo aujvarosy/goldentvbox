@@ -14,7 +14,8 @@ is looked after from far away by someone who is:
   on the TV.
 - **Ask To Watch** (`ask-app/`): voice search. Say a title, get the matching movies and shows
   from a Jellyfin server as posters. If Jellyfin does not have it, the bot can find it in the
-  other streaming apps and open it there.
+  other streaming apps and open it there. Shows you flag, such as a daily soap, open on a row
+  of their episodes with the newest selected.
 
 Both are plain Java with no libraries, sideloaded over ADB. They were written for an onn 4K
 Streaming Box (Android 12) that reaches its owner's server over [Tailscale](https://tailscale.com).
@@ -84,6 +85,8 @@ then rebuild.
 | `jellyfin_url`, `jellyfin_user`, `jellyfin_password` | Ask | The Jellyfin server and the user whose library is searched. |
 | `player_package`, `player_activity` | Ask | The app that shows a Jellyfin title's page. Default: [Wholphin](https://github.com/damontecres/Wholphin). |
 | `shortcuts` | Ask | Titles that open straight in one app: `what is said\|package\|address`. |
+| `episode_shows`, `episode_count` | Ask | Shows that open on a row of their episodes, the newest selected, instead of the show's page: the name as Jellyfin has it. OK on an episode plays it. Meant for daily shows. |
+| `player_play_action` | Ask | What tells the player app to play an episode. Empty: its page is opened instead. |
 | `help_first`, `hidden_from_help` | Help | Apps listed first in the picker, and apps left out of it. |
 
 Everything in `config.xml` ends up readable inside the APK. Do not share a built APK, and give
@@ -172,7 +175,8 @@ whose network you control. Leave the permission ungranted and the app changes no
 
 1. It listens as soon as it opens and shows "I heard: …".
 2. It searches Jellyfin and shows the matches as posters. OK on one opens its page in the
-   player app.
+   player app. A show listed in `episode_shows` opens on its episodes instead, the newest
+   at the right end and already selected: OK plays it, and left goes back to earlier ones.
 3. No match, or the person picks "look in my other apps": it posts the request to
    `webhook_url_ask` and waits up to `other_apps_timeout_seconds`. The bot opens the title in
    whichever app has it, and may say so first:
@@ -188,6 +192,26 @@ The request body:
 The current request's code is also written to
 `/sdcard/Android/data/app.tvbox.ask/files/request_code`, and emptied when the person asks for
 something else or stops the search, so the bot can check it before opening anything.
+
+### Choosing an episode
+
+A daily show is awkward on a show's page: she wants today's episode, or one she missed, not a
+season list. Name such a show in `episode_shows` (in `config.xml`, the name as Jellyfin has it)
+and asking for it opens on a row of its episodes instead.
+
+| The newest is already selected | Left goes back to earlier ones |
+| --- | --- |
+| ![Episodes, newest selected](docs/8-ask-episodes.png) | ![Episodes, an earlier one selected](docs/9-ask-episodes-earlier.png) |
+
+- The row runs oldest to newest, with the newest at the right end, selected and marked
+  "Newest". OK plays it; an episode she had started carries on where she stopped.
+- Only whole episodes are in view, and the row moves one episode at a time. Up to
+  `episode_count` episodes are listed.
+- The big line is the episode's name from Jellyfin, and the order is its air date there. When
+  the name is not already the date, the air date is shown under it, with "Watched" or "Started".
+- Playing uses `player_play_action` (Wholphin's playback intent by default). If the episodes
+  cannot be fetched, the show's page opens as for any other show.
+- Shows not in the list are unchanged. Adding one means a rebuild and install.
 
 Test without speaking: `adb shell am start -n app.tvbox.ask/.AskActivity --es say "a title"`.
 Log tag: `TvAsk` (Help: `TvSupport`).

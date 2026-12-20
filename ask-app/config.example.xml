@@ -31,4 +31,15 @@
 
     <!-- Most titles shown after one request. -->
     <integer name="max_results">12</integer>
+
+    <!-- Shows that open on a row of their episodes, the newest chosen, instead of the show's page:
+         the show's name as Jellyfin has it, one per line. OK on an episode plays it. Good for a
+         daily show, where she wants today's episode or one she missed. -->
+    <string-array name="episode_shows" translatable="false">
+    </string-array>
+    <!-- Most episodes listed for such a show. -->
+    <integer name="episode_count">30</integer>
+    <!-- What tells the player app to play an episode ("itemId", and "position" in milliseconds).
+         Empty: its page is opened instead. -->
+    <string name="player_play_action" translatable="false">com.github.damontecres.wholphin.PLAYBACK</string>
 </resources>

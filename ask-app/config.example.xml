@@ -12,8 +12,8 @@
     <string name="player_package" translatable="false">com.github.damontecres.wholphin</string>
     <string name="player_activity" translatable="false">com.github.damontecres.wholphin.MainActivity</string>
 
-    <!-- Where a request goes when Jellyfin has no match, or she chooses "Look in my other apps":
-         the owner's bot (Hermes), which finds the title in her other apps and opens it. Signed
+    <!-- Where a request goes when Jellyfin has no match, or the person chooses "Look in my other apps":
+         the owner's bot (Hermes), which finds the title in the other apps and opens it. Signed
          like the Help app's requests. Empty URL: the other-apps step is left out. -->
     <string name="webhook_url_ask" translatable="false">http://100.x.y.z:8644/webhooks/tvbox-ask</string>
     <string name="webhook_secret" translatable="false"></string>
@@ -22,8 +22,8 @@
     <!-- Seconds to wait for the bot before saying it could not be found. -->
     <integer name="other_apps_timeout_seconds">180</integer>
 
-    <!-- Shows she asks for by name that open straight in one app, without searching:
-         "what she says|package|address of the show's page", optionally "|reset". Matched on the whole request, ignoring
+    <!-- Shows asked for by name that open straight in one app, without searching:
+         "what is said|package|address of the show's page", optionally "|reset". Matched on the whole request, ignoring
          a leading "the", capitals and punctuation ("the bachelor" is not "bachelor in paradise").
          The address is the show's page on the service's website; the app opens it as a link. -->
     <string-array name="shortcuts" translatable="false">
